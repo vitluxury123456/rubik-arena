@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rubik Timer & 3D AI Solver - v1.0.8</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --sidebar-bg: #1a1a1e;
+            --panel-bg: rgba(28, 28, 34, 0.85);
+            --text-main: #f4f4f6;
+            --text-muted: #9ca3af;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --red-color: #ef4444;
+            --green-color: #22c55e;
+            --yellow-color: #eab308;
+            --border-color: #2e2e36;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 32px;
+            padding-left: 12px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo span {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            background: linear-gradient(45deg, #ef4444, #3b82f6, #22c55e);
+            border-radius: 3px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-btn:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+        }
+
+        .nav-btn.active {
+            background-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .history-box {
+            margin-top: auto;
+            background: rgba(0,0,0,0.25);
+            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .history-list {
+            list-style: none;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+        }
+
+        .history-list li {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #main-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mode-view {
+            width: 100%;
+            height: 100%;
+            display: none;
+            position: relative;
+        }
+
+        .mode-view.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ================= CHẾ ĐỘ 1: BẤM GIỜ ================= */
+        #guide-panel {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 20px;
+            width: 320px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            z-index: 6;
+        }
+
+        #guide-panel h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .guide-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #d1d5db;
+        }
+
+        .kbd {
+            background: #2b2b36;
+            border: 1px solid #454554;
+            border-bottom-width: 3px;
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        #scramble-display {
+            position: absolute;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Consolas', monospace;
+            font-size: 19px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(8px);
+            padding: 10px 24px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            color: #e5e7eb;
+            letter-spacing: 1px;
+            text-align: center;
+            max-width: 56%;
+            z-index: 6;
+        }
+
+        #solo-rubik-mini {
+            width: 240px;
+            height: 220px;
+            margin-bottom: 6px;
+            cursor: grab;
+            z-index: 5;
+        }
+
+        #solo-rubik-mini:active {
+            cursor: grabbing;
+        }
+
+        #timer-container {
+            text-align: center;
+            z-index: 5;
+        }
+
+        #timer-display {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 92px;
+            font-weight: 700;
+            letter-spacing: -2px;
+            color: var(--text-main);
+            line-height: 1.05;
+            transition: color 0.1s ease, transform 0.1s ease;
+        }
+
+        #timer-display.state-inspect {
+            color: var(--red-color);
+        }
+
+        #timer-display.state-ready {
+            color: var(--green-color);
+            transform: scale(1.03);
+        }
+
+        #timer-display.state-running {
+            color: var(--green-color);
+        }
+
+        #timer-status {
+            margin-top: 10px;
+            font-size: 15px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ================= CHẾ ĐỘ 2: THI ĐẤU ================= */
+        #battle-top-bar {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 5;
+            min-width: 340px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        }
+
+        #battle-timer {
+            font-family: 'Consolas', monospace;
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        #battle-status-text {
+            font-size: 14px;
+            color: var(--yellow-color);
+            margin-top: 4px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        #battle-controls {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px 20px;
+            display: flex;
+            gap: 12px;
+            z-index: 5;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        }
+
+        .level-btn {
+            background: #25252d;
+            border: 1px solid #3a3a46;
+            color: #d1d5db;
+            padding: 10px 18px;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .level-btn:hover {
+            background: #32323d;
+            color: #fff;
+        }
+
+        .level-btn.selected {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .level-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #battle-result-banner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(18, 18, 22, 0.92);
+            border: 2px solid var(--accent);
+            padding: 24px 40px;
+            border-radius: 16px;
+            text-align: center;
+            z-index: 20;
+            display: none;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.8);
+        }
+
+        #battle-result-banner h2 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        #battle-result-banner p {
+            font-size: 16px;
+            color: #d1d5db;
+            margin-bottom: 16px;
+        }
+
+        #battle-result-banner button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Nhãn TikTok & phiên bản góc dưới bên phải */
+        #creator-badge {
+            position: fixed;
+            right: 20px;
+            bottom: 18px;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+            pointer-events: none;
+        }
+
+        #creator-badge .version-tag {
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: #93c5fd;
+            letter-spacing: 0.5px;
+        }
+
+        #creator-badge .tiktok-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        #creator-badge svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <div id="sidebar">
+        <div class="logo"><span></span> RUBIK ARENA</div>
+        <button class="nav-btn active" id="btn-mode-timer" onclick="switchMode('timer')">
+            ⏱️ Bấm giờ giải Rubik
+        </button>
+        <button class="nav-btn" id="btn-mode-battle" onclick="switchMode('battle')">
+            🤖 Thi đấu với Robot
+        </button>
+
+        <div class="history-box">
+            <div class="history-title">
+                <span>Lịch sử gần đây</span>
+                <span style="cursor:pointer; color:#ef4444;" onclick="clearHistory()">Xóa</span>
+            </div>
+            <ul class="history-list" id="history-list"></ul>
+        </div>
+    </div>
+
+    <div id="main-area">
+        <!-- CHẾ ĐỘ 1: BẤM GIỜ (SOLO) -->
+        <div id="view-timer" class="mode-view active">
+            <div id="scramble-display">R U R' U' F2 D L2 B' R2 U' F2 D2</div>
+
+            <div id="guide-panel">
+                <h3>Bảng điều khiển phím</h3>
+                <div class="guide-item">
+                    <span class="kbd">Space (1 lần)</span>
+                    <span>Bắt đầu đếm ngược <b>15s xem đề</b> (Chữ đỏ).</span>
+                </div>
+                <div class="guide-item">
+                    <span class="kbd">Giữ Space</span>
+                    <span>Trong lúc 15s đang chạy, giữ Space (250ms) để hiện <b>00.00.00 xanh</b>; thả ra sẽ bấm giờ. Nhấn nhầm 1 lần không chạy giờ.</span>
+                </div>
+                <div class="guide-item">
+                    <span class="kbd">Space (1 lần)</span>
+                    <span>Dừng đồng hồ khi bạn đã giải xong.</span>
+                </div>
+            </div>
+
+            <div id="solo-rubik-mini" title="Kéo chuột để xoay góc nhìn Rubik"></div>
+
+            <div id="timer-container">
+                <div id="timer-display">00.00.00</div>
+                <div id="timer-status">Nhấn phím Cách (Space) 1 lần để bắt đầu 15 giây xem đề</div>
+            </div>
+        </div>
+
+        <!-- CHẾ ĐỘ 2: THI ĐẤU -->
+        <div id="view-battle" class="mode-view">
+            <div id="battle-top-bar">
+                <div id="battle-timer">00.00.00</div>
+                <div id="battle-status-text">Chọn cấp độ bên dưới, sau đó nhấn SPACE để xáo Rubik</div>
+            </div>
+
+            <div id="canvas-container"></div>
+
+            <div id="battle-result-banner">
+                <h2 id="result-title">KẾT QUẢ</h2>
+                <p id="result-desc">Thời gian: 00.00.00</p>
+                <button onclick="resetBattleBoard()">Chơi ván mới</button>
+            </div>
+
+            <div id="battle-controls">
+                <button class="level-btn selected" data-level="1" onclick="selectLevel(1)">1. Mới chơi</button>
+                <button class="level-btn" data-level="2" onclick="selectLevel(2)">2. Nghiệp dư</button>
+                <button class="level-btn" data-level="3" onclick="selectLevel(3)">3. Bình thường</button>
+                <button class="level-btn" data-level="4" onclick="selectLevel(4)">4. Chuyên nghiệp</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nhãn v1.0.8 + TikTok : @vitplus1 ở góc dưới bên phải -->
+    <div id="creator-badge">
+        <div class="version-tag">v1.0.8</div>
+        <div class="tiktok-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#25F4EE" d="M16.6 5.82c.68.49 1.5.78 2.38.78V3.44c-.34 0-.68-.05-1-.15v2.53z"/>
+                <path fill="#FE2C55" d="M19.58 6.45v2.92a6.64 6.64 0 0 1-3.88-1.24v6.73a5.54 5.54 0 1 1-5.54-5.54c.31 0 .62.03.92.08v3.06a2.52 2.52 0 1 0 1.6 2.35V3h3.02c.24 1.55 1.38 2.81 2.9 3.45z"/>
+                <path fill="#FFFFFF" d="M18.6 6.45v2.92a6.64 6.64 0 0 1-3.88-1.24v6.73a5.54 5.54 0 1 1-5.54-5.54c.31 0 .62.03.92.08v3.06a2.52 2.52 0 1 0 1.6 2.35V3h3.02c.24 1.55 1.38 2.81 2.9 3.45z"/>
+            </svg>
+            <span>: @vitplus1</span>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           KHỞI TẠO KHỐI RUBIK 3D CHUẨN XÁC (QUATERNION)
+           ========================================================================== */
+        let currentMode = 'timer';
+        let solveHistory = [];
+
+        const COLORS = {
+            R: 0xdc2626, // Đỏ
+            L: 0xf97316, // Cam
+            U: 0xf8fafc, // Trắng
+            D: 0xfacc15, // Vàng
+            F: 0x16a34a, // Xanh lá
+            B: 0x2563eb, // Xanh dương
+            CORE: 0x111114
+        };
+
+        const CUBIE_SIZE = 0.96;
+        const cubieGeo = new THREE.BoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE);
+        const stickerGeo = new THREE.PlaneGeometry(0.84, 0.84);
+        const coreMat = new THREE.MeshStandardMaterial({
+            color: COLORS.CORE,
+            roughness: 0.4,
+            metalness: 0.1
+        });
+
+        function buildRubikIntoGroup(targetGroup, targetCubiesArray) {
+            while (targetGroup.children.length > 0) {
+                targetGroup.remove(targetGroup.children[0]);
+            }
+            targetCubiesArray.length = 0;
+
+            const offset = CUBIE_SIZE / 2 + 0.005;
+
+            for (let x = -1; x <= 1; x++) {
+                for (let y = -1; y <= 1; y++) {
+                    for (let z = -1; z <= 1; z++) {
+                        const cubie = new THREE.Mesh(cubieGeo, coreMat);
+                        cubie.position.set(x, y, z);
+
+                        const addSticker = (colorHex, pos, rot) => {
+                            const mat = new THREE.MeshStandardMaterial({
+                                color: colorHex,
+                                roughness: 0.22,
+                                metalness: 0.05
+                            });
+                            const sticker = new THREE.Mesh(stickerGeo, mat);
+                            sticker.position.set(...pos);
+                            sticker.rotation.set(...rot);
+                            cubie.add(sticker);
+                        };
+
+                        if (x === 1)  addSticker(COLORS.R, [offset, 0, 0], [0, Math.PI / 2, 0]);
+                        if (x === -1) addSticker(COLORS.L, [-offset, 0, 0], [0, -Math.PI / 2, 0]);
+                        if (y === 1)  addSticker(COLORS.U, [0, offset, 0], [-Math.PI / 2, 0, 0]);
+                        if (y === -1) addSticker(COLORS.D, [0, -offset, 0], [Math.PI / 2, 0, 0]);
+                        if (z === 1)  addSticker(COLORS.F, [0, 0, offset], [0, 0, 0]);
+                        if (z === -1) addSticker(COLORS.B, [0, 0, -offset], [0, Math.PI, 0]);
+
+                        targetGroup.add(cubie);
+                        targetCubiesArray.push(cubie);
+                    }
+                }
+            }
+        }
+
+        function getMoveAxisAndAngle(moveStr) {
+            const face = moveStr[0];
+            const mod = moveStr.slice(1);
+
+            let axisName = 'y';
+            let layerVal = 1;
+            let axisVec = new THREE.Vector3(0, 1, 0);
+            let angle = -Math.PI / 2;
+
+            switch (face) {
+                case 'R': axisName = 'x'; layerVal = 1;  axisVec.set(1, 0, 0);  angle = -Math.PI / 2; break;
+                case 'L': axisName = 'x'; layerVal = -1; axisVec.set(-1, 0, 0); angle = -Math.PI / 2; break;
+                case 'U': axisName = 'y'; layerVal = 1;  axisVec.set(0, 1, 0);  angle = -Math.PI / 2; break;
+                case 'D': axisName = 'y'; layerVal = -1; axisVec.set(0, -1, 0); angle = -Math.PI / 2; break;
+                case 'F': axisName = 'z'; layerVal = 1;  axisVec.set(0, 0, 1);  angle = -Math.PI / 2; break;
+                case 'B': axisName = 'z'; layerVal = -1; axisVec.set(0, 0, -1); angle = -Math.PI / 2; break;
+            }
+
+            if (mod === "'") angle = -angle;
+            if (mod === "2") angle = angle * 2;
+
+            return { axisName, layerVal, axisVec, angle };
+        }
+
+        function animateLayerOnRubik(rubikGroup, cubiesList, moveStr, durationMs, stateFlagObj, onComplete) {
+            if (stateFlagObj.isAnimating) return;
+            stateFlagObj.isAnimating = true;
+
+            const { axisName, layerVal, axisVec, angle } = getMoveAxisAndAngle(moveStr);
+            const activeCubies = cubiesList.filter(c => Math.round(c.position[axisName]) === layerVal);
+
+            const initialStates = activeCubies.map(c => ({
+                cubie: c,
+                startPos: c.position.clone(),
+                startQuat: c.quaternion.clone()
+            }));
+
+            const startTime = performance.now();
+
+            function step(now) {
+                if (stateFlagObj.cancelled) {
+                    initialStates.forEach(s => {
+                        s.cubie.position.copy(s.startPos);
+                        s.cubie.quaternion.copy(s.startQuat);
+                    });
+                    stateFlagObj.isAnimating = false;
+                    return;
+                }
+
+                const rawT = Math.min((now - startTime) / durationMs, 1);
+                const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+                const currentAngle = angle * ease;
+
+                const deltaQuat = new THREE.Quaternion().setFromAxisAngle(axisVec, currentAngle);
+
+                initialStates.forEach(s => {
+                    s.cubie.position.copy(s.startPos).applyQuaternion(deltaQuat);
+                    s.cubie.quaternion.copy(s.startQuat).premultiply(deltaQuat);
+                });
+
+                if (rawT < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    const finalQuat = new THREE.Quaternion().setFromAxisAngle(axisVec, angle);
+                    initialStates.forEach(s => {
+                        s.cubie.position.copy(s.startPos).applyQuaternion(finalQuat);
+                        s.cubie.position.set(
+                            Math.round(s.cubie.position.x),
+                            Math.round(s.cubie.position.y),
+                            Math.round(s.cubie.position.z)
+                        );
+                        s.cubie.quaternion.copy(s.startQuat).premultiply(finalQuat).normalize();
+                    });
+
+                    stateFlagObj.isAnimating = false;
+                    if (onComplete) onComplete();
+                }
+            }
+
+            requestAnimationFrame(step);
+        }
+
+        /* ==========================================================================
+           QUẢN LÝ CHẾ ĐỘ & LỊCH SỬ
+           ========================================================================== */
+        function switchMode(mode) {
+            resetTimerMode();
+            if (battleState === 'RACING' || battleState === 'SCRAMBLING') {
+                resetBattleBoard();
+            }
+
+            currentMode = mode;
+            document.getElementById('btn-mode-timer').classList.toggle('active', mode === 'timer');
+            document.getElementById('btn-mode-battle').classList.toggle('active', mode === 'battle');
+            
+            document.getElementById('view-timer').classList.toggle('active', mode === 'timer');
+            document.getElementById('view-battle').classList.toggle('active', mode === 'battle');
+
+            if (mode === 'battle') {
+                onBattleResize();
+            } else {
+                onSoloResize();
+            }
+        }
+
+        function formatTime(ms) {
+            if (ms < 0) ms = 0;
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const centiseconds = Math.floor((ms % 1000) / 10);
+
+            const mm = String(minutes).padStart(2, '0');
+            const ss = String(seconds).padStart(2, '0');
+            const cc = String(centiseconds).padStart(2, '0');
+            return `${mm}.${ss}.${cc}`;
+        }
+
+        function addHistory(label, timeMs) {
+            solveHistory.unshift({ label, time: formatTime(timeMs) });
+            if (solveHistory.length > 15) solveHistory.pop();
+            renderHistory();
+        }
+
+        function clearHistory() {
+            solveHistory = [];
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = solveHistory.map((item, idx) => `
+                <li>
+                    <span style="color:#9ca3af">#${solveHistory.length - idx} [${item.label}]</span>
+                    <span style="color:#fff; font-weight:bold">${item.time}</span>
+                </li>
+            `).join('');
+        }
+
+        function generateScrambleText(length = 20) {
+            const faces = ['R', 'L', 'U', 'D', 'F', 'B'];
+            const modifiers = ['', "'", '2'];
+            let scramble = [];
+            let lastFace = -1;
+            let secondLastFace = -1;
+
+            for (let i = 0; i < length; i++) {
+                let face;
+                do {
+                    face = Math.floor(Math.random() * 6);
+                } while (face === lastFace || (Math.floor(face / 2) === Math.floor(lastFace / 2) && face === secondLastFace));
+                
+                secondLastFace = lastFace;
+                lastFace = face;
+                const mod = modifiers[Math.floor(Math.random() * 3)];
+                scramble.push(faces[face] + mod);
+            }
+            return scramble.join(' ');
+        }
+
+        /* ==========================================================================
+           CHẾ ĐỘ 1: BẤM GIỜ GIẢI RUBIK (SOLO)
+           ========================================================================== */
+        const soloContainer = document.getElementById('solo-rubik-mini');
+        const soloScene = new THREE.Scene();
+        const soloCamera = new THREE.PerspectiveCamera(40, soloContainer.clientWidth / soloContainer.clientHeight, 0.1, 100);
+        soloCamera.position.set(4.7, 4.1, 5.5);
+        soloCamera.lookAt(0, 0, 0);
+
+        const soloRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        soloRenderer.setSize(soloContainer.clientWidth, soloContainer.clientHeight);
+        soloRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        soloContainer.appendChild(soloRenderer.domElement);
+
+        const soloControls = new THREE.OrbitControls(soloCamera, soloRenderer.domElement);
+        soloControls.enableDamping = true;
+        soloControls.dampingFactor = 0.06;
+        soloControls.enablePan = false;
+        soloControls.enableZoom = false;
+
+        soloScene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const soloDirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+        soloDirLight1.position.set(6, 10, 8);
+        soloScene.add(soloDirLight1);
+        const soloDirLight2 = new THREE.DirectionalLight(0xdbeafe, 0.35);
+        soloDirLight2.position.set(-8, -5, -6);
+        soloScene.add(soloDirLight2);
+
+        const soloRubikGroup = new THREE.Group();
+        soloScene.add(soloRubikGroup);
+        const soloCubies = [];
+        const soloAnimFlag = { isAnimating: false, cancelled: false };
+
+        buildRubikIntoGroup(soloRubikGroup, soloCubies);
+
+        function scrambleSoloRubikSmoothly(scrambleStr) {
+            soloAnimFlag.cancelled = true;
+            setTimeout(() => {
+                soloAnimFlag.cancelled = false;
+                soloAnimFlag.isAnimating = false;
+                buildRubikIntoGroup(soloRubikGroup, soloCubies);
+
+                const moves = scrambleStr.split(' ');
+                let idx = 0;
+                function runNext() {
+                    if (soloAnimFlag.cancelled || idx >= moves.length) return;
+                    animateLayerOnRubik(soloRubikGroup, soloCubies, moves[idx], 110, soloAnimFlag, () => {
+                        idx++;
+                        runNext();
+                    });
+                }
+                runNext();
+            }, 30);
+        }
+
+        let timerState = 'IDLE';
+        let inspectInterval = null;
+        let inspectRemainingMs = 15000;
+        let runStartTime = 0;
+        let runAnimFrame = null;
+        let holdReadyTimer = null;
+        let ignoreNextKeyUp = false;
+        const HOLD_THRESHOLD_MS = 250;
+
+        const timerDisplayEl = document.getElementById('timer-display');
+        const timerStatusEl = document.getElementById('timer-status');
+        const scrambleDisplayEl = document.getElementById('scramble-display');
+
+        const initialSoloScramble = generateScrambleText();
+        scrambleDisplayEl.textContent = initialSoloScramble;
+        scrambleSoloRubikSmoothly(initialSoloScramble);
+
+        function resetTimerMode() {
+            clearInterval(inspectInterval);
+            clearTimeout(holdReadyTimer);
+            cancelAnimationFrame(runAnimFrame);
+            timerState = 'IDLE';
+            ignoreNextKeyUp = false;
+            inspectRemainingMs = 15000;
+            timerDisplayEl.className = '';
+            timerDisplayEl.textContent = '00.00.00';
+            timerStatusEl.textContent = 'Nhấn phím Cách (Space) 1 lần để bắt đầu 15 giây xem đề';
+        }
+
+        function startInspection() {
+            timerState = 'INSPECTING';
+            clearTimeout(holdReadyTimer);
+            inspectRemainingMs = 15000;
+            timerDisplayEl.className = 'state-inspect';
+            timerDisplayEl.textContent = '00.15.00';
+            timerStatusEl.textContent = 'Đang xem đề! GIỮ Space để chuẩn bị bấm giờ (bấm nhầm 1 lần sẽ không chạy giờ)';
+
+            const startInspectTime = performance.now();
+            clearInterval(inspectInterval);
+            inspectInterval = setInterval(() => {
+                if (timerState !== 'INSPECTING' && timerState !== 'HOLDING_READY') return;
+                const elapsed = performance.now() - startInspectTime;
+                inspectRemainingMs = 15000 - elapsed;
+
+                if (inspectRemainingMs <= 0) {
+                    resetTimerMode();
+                    timerStatusEl.textContent = 'Hết 15 giây xem đề! Đồng hồ đã reset. Nhấn Space để thử lại.';
+                } else if (timerState === 'INSPECTING') {
+                    timerDisplayEl.textContent = formatTime(inspectRemainingMs);
+                }
+            }, 20);
+        }
+
+        function startSolveTimer() {
+            clearInterval(inspectInterval);
+            clearTimeout(holdReadyTimer);
+            timerState = 'RUNNING';
+            timerDisplayEl.className = 'state-running';
+            timerStatusEl.textContent = 'Đang giải... Nhấn phím Space 1 lần để DỪNG!';
+            runStartTime = performance.now();
+
+            function updateRunTimer() {
+                if (timerState !== 'RUNNING') return;
+                const elapsed = performance.now() - runStartTime;
+                timerDisplayEl.textContent = formatTime(elapsed);
+                runAnimFrame = requestAnimationFrame(updateRunTimer);
+            }
+            runAnimFrame = requestAnimationFrame(updateRunTimer);
+        }
+
+        function stopSolveTimer() {
+            cancelAnimationFrame(runAnimFrame);
+            const finalElapsed = performance.now() - runStartTime;
+            timerDisplayEl.textContent = formatTime(finalElapsed);
+            timerState = 'STOPPED';
+            ignoreNextKeyUp = true;
+            timerDisplayEl.className = '';
+            timerStatusEl.textContent = 'Hoàn thành! Nhấn Space 1 lần để lượt tiếp theo.';
+            addHistory('Solo', finalElapsed);
+
+            const nextScramble = generateScrambleText();
+            scrambleDisplayEl.textContent = nextScramble;
+            scrambleSoloRubikSmoothly(nextScramble);
+        }
+
+        /* ==========================================================================
+           CHẾ ĐỘ 2: THI ĐẤU VỚI ROBOT 3D
+           ========================================================================== */
+        let selectedLevel = 1;
+        let battleState = 'READY_TO_SCRAMBLE';
+        let battleStartTime = 0;
+        let battleAnimFrame = null;
+        let currentScrambleMoves = [];
+        let aiMoveQueue = [];
+        let aiStepTimeout = null;
+        let aiTargetDurationMs = 0;
+
+        const battleTimerEl = document.getElementById('battle-timer');
+        const battleStatusEl = document.getElementById('battle-status-text');
+        const resultBanner = document.getElementById('battle-result-banner');
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+        camera.position.set(4.6, 4.0, 5.4);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enablePan = false;
+        controls.minDistance = 4.5;
+        controls.maxDistance = 12;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+        dirLight1.position.set(6, 10, 8);
+        scene.add(dirLight1);
+        const dirLight2 = new THREE.DirectionalLight(0xdbeafe, 0.35);
+        dirLight2.position.set(-8, -5, -6);
+        scene.add(dirLight2);
+
+        const rubikGroup = new THREE.Group();
+        scene.add(rubikGroup);
+        const cubies = [];
+        const battleAnimFlag = { isAnimating: false, cancelled: false };
+
+        buildRubikIntoGroup(rubikGroup, cubies);
+
+        function animateLayerMove(moveStr, durationMs, onComplete) {
+            animateLayerOnRubik(rubikGroup, cubies, moveStr, durationMs, battleAnimFlag, onComplete);
+        }
+
+        function invertMoves(moves) {
+            return moves.slice().reverse().map(m => {
+                if (m.endsWith("'")) return m[0];
+                if (m.endsWith("2")) return m;
+                return m + "'";
+            });
+        }
+
+        function buildAccurateSolveQueue(scrambleMoves, level) {
+            const pureInverse = invertMoves(scrambleMoves);
+
+            let targetSec;
+            let turnRatio;
+            let minTurnMs;
+            let maxTurnMs;
+
+            if (level === 1) {
+                // Cấp 1 (Mới chơi): 60s - 120s, xoay rất chậm và ngập ngừng
+                targetSec = 60 + Math.random() * 60;
+                turnRatio = 0.25;
+                minTurnMs = 450;
+                maxTurnMs = 750;
+            } else if (level === 2) {
+                // Cấp 2 (Nghiệp dư): 60s - 65s, nhanh hơn cấp 1 một chút
+                targetSec = 60 + Math.random() * 5;
+                turnRatio = 0.30;
+                minTurnMs = 340;
+                maxTurnMs = 520;
+            } else if (level === 3) {
+                // Cấp 3 (Bình thường): 40s - 60s, xoay chắc tay hơn
+                targetSec = 40 + Math.random() * 20;
+                turnRatio = 0.38;
+                minTurnMs = 200;
+                maxTurnMs = 320;
+            } else {
+                // Cấp 4 (Chuyên nghiệp): Random từ 15 giây đến 30 giây, tốc độ xoay tay cực nhanh
+                targetSec = 15 + Math.random() * 15;
+                turnRatio = 0.55;
+                minTurnMs = 85;
+                maxTurnMs = 165;
+            }
+
+            aiTargetDurationMs = targetSec * 1000;
+            const totalMoves = Math.max(1, pureInverse.length);
+            const avgStepMs = aiTargetDurationMs / totalMoves;
+
+            return pureInverse.map((move) => {
+                const turnDuration = Math.min(maxTurnMs, Math.max(minTurnMs, avgStepMs * turnRatio));
+                const pauseDuration = Math.max(10, avgStepMs - turnDuration);
+                return {
+                    move,
+                    turnDuration,
+                    pauseDuration
+                };
+            });
+        }
+
+        function selectLevel(lvl) {
+            if (battleState === 'SCRAMBLING' || battleState === 'RACING') return;
+            selectedLevel = lvl;
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.classList.toggle('selected', Number(btn.dataset.level) === lvl);
+            });
+            resetBattleBoard();
+        }
+
+        function setLevelButtonsDisabled(disabled) {
+            document.querySelectorAll('.level-btn').forEach(btn => btn.disabled = disabled);
+        }
+
+        function resetBattleBoard() {
+            cancelAnimationFrame(battleAnimFrame);
+            clearTimeout(aiStepTimeout);
+            battleAnimFlag.cancelled = true;
+            battleState = 'READY_TO_SCRAMBLE';
+            aiMoveQueue = [];
+            setTimeout(() => {
+                battleAnimFlag.cancelled = false;
+                battleAnimFlag.isAnimating = false;
+                buildRubikIntoGroup(rubikGroup, cubies);
+            }, 30);
+            battleTimerEl.textContent = '00.00.00';
+            battleTimerEl.style.color = 'var(--text-main)';
+            resultBanner.style.display = 'none';
+            setLevelButtonsDisabled(false);
+            battleStatusEl.textContent = `Cấp độ ${selectedLevel} đã sẵn sàng. Nhấn SPACE 1 lần để Robot xáo Rubik!`;
+        }
+
+        function startScramblingForBattle() {
+            battleAnimFlag.cancelled = false;
+            battleState = 'SCRAMBLING';
+            setLevelButtonsDisabled(true);
+            battleStatusEl.textContent = 'Đang xáo trộn Rubik theo đề bài...';
+            
+            const scrambleLen = selectedLevel === 1 ? 14 : (selectedLevel === 2 ? 17 : 20);
+            const scrambleStr = generateScrambleText(scrambleLen);
+            currentScrambleMoves = scrambleStr.split(' ');
+
+            let idx = 0;
+            function nextScrambleMove() {
+                if (battleState !== 'SCRAMBLING') return;
+                if (idx >= currentScrambleMoves.length) {
+                    battleState = 'READY_TO_RACE';
+                    battleStatusEl.textContent = 'Đã xáo xong! Nhấn SPACE thêm 1 lần nữa để BẮT ĐẦU GIẢI!';
+                    battleTimerEl.style.color = 'var(--green-color)';
+                    return;
+                }
+                animateLayerMove(currentScrambleMoves[idx], 150, () => {
+                    idx++;
+                    nextScrambleMove();
+                });
+            }
+            nextScrambleMove();
+        }
+
+        function startBattleRace() {
+            battleState = 'RACING';
+            battleTimerEl.style.color = 'var(--green-color)';
+            battleStatusEl.textContent = 'ĐANG THI ĐẤU! Nhấn SPACE ngay khi bạn giải xong Rubik thật!';
+
+            aiMoveQueue = buildAccurateSolveQueue(currentScrambleMoves, selectedLevel);
+            battleStartTime = performance.now();
+
+            function updateBattleClock() {
+                if (battleState !== 'RACING') return;
+                const elapsed = performance.now() - battleStartTime;
+                battleTimerEl.textContent = formatTime(elapsed);
+                battleAnimFrame = requestAnimationFrame(updateBattleClock);
+            }
+            battleAnimFrame = requestAnimationFrame(updateBattleClock);
+
+            let stepIdx = 0;
+            function executeNextAIMove() {
+                if (battleState !== 'RACING') return;
+                if (stepIdx >= aiMoveQueue.length) {
+                    finishBattle('ROBOT', aiTargetDurationMs);
+                    return;
+                }
+
+                const currentStep = aiMoveQueue[stepIdx];
+                animateLayerMove(currentStep.move, currentStep.turnDuration, () => {
+                    if (battleState !== 'RACING') return;
+                    stepIdx++;
+                    aiStepTimeout = setTimeout(executeNextAIMove, currentStep.pauseDuration);
+                });
+            }
+            executeNextAIMove();
+        }
+
+        function finishBattle(winner, forcedElapsedMs = null) {
+            if (battleState !== 'RACING') return;
+            battleState = 'FINISHED';
+            cancelAnimationFrame(battleAnimFrame);
+            clearTimeout(aiStepTimeout);
+            battleAnimFlag.cancelled = true;
+
+            const rawElapsed = performance.now() - battleStartTime;
+            const finalTime = (winner === 'ROBOT' && forcedElapsedMs !== null)
+                ? Math.max(rawElapsed, forcedElapsedMs)
+                : rawElapsed;
+
+            battleTimerEl.textContent = formatTime(finalTime);
+            battleTimerEl.style.color = 'var(--text-main)';
+            setLevelButtonsDisabled(false);
+
+            if (winner === 'ROBOT') {
+                setTimeout(() => {
+                    battleAnimFlag.cancelled = false;
+                    battleAnimFlag.isAnimating = false;
+                    buildRubikIntoGroup(rubikGroup, cubies);
+                }, 40);
+            }
+
+            const titleEl = document.getElementById('result-title');
+            const descEl = document.getElementById('result-desc');
+
+            if (winner === 'PLAYER') {
+                titleEl.textContent = '🎉 BẠN ĐÃ CHIẾN THẮNG!';
+                titleEl.style.color = '#22c55e';
+                descEl.textContent = `Bạn giải xong trong ${formatTime(finalTime)} trước khi Robot hoàn thành!`;
+                battleStatusEl.textContent = 'Bạn thắng! Nhấn Space hoặc nút bên dưới để chơi lại.';
+                addHistory(`Thắng AI Cấp ${selectedLevel}`, finalTime);
+            } else {
+                titleEl.textContent = '🤖 ROBOT ĐÃ GIẢI XONG TRƯỚC!';
+                titleEl.style.color = '#ef4444';
+                descEl.textContent = `Robot hoàn thành cục Rubik trong ${formatTime(finalTime)}.`;
+                battleStatusEl.textContent = 'Robot thắng! Nhấn Space hoặc nút bên dưới để phục thù.';
+                addHistory(`Thua AI Cấp ${selectedLevel}`, finalTime);
+            }
+
+            resultBanner.style.display = 'block';
+        }
+
+        /* ==========================================================================
+           ĐIỀU KHIỂN PHÍM SPACE
+           ========================================================================== */
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (e.repeat) return;
+
+                if (currentMode === 'timer') {
+                    if (timerState === 'INSPECTING') {
+                        clearTimeout(holdReadyTimer);
+                        holdReadyTimer = setTimeout(() => {
+                            if (timerState === 'INSPECTING') {
+                                clearInterval(inspectInterval);
+                                timerState = 'HOLDING_READY';
+                                timerDisplayEl.className = 'state-ready';
+                                timerDisplayEl.textContent = '00.00.00';
+                                timerStatusEl.textContent = 'Đã giữ đủ! Thả phím Space ra để bắt đầu đếm giờ...';
+                            }
+                        }, HOLD_THRESHOLD_MS);
+                    } else if (timerState === 'RUNNING') {
+                        stopSolveTimer();
+                    }
+                } else if (currentMode === 'battle') {
+                    if (battleState === 'READY_TO_SCRAMBLE') {
+                        startScramblingForBattle();
+                    } else if (battleState === 'READY_TO_RACE') {
+                        startBattleRace();
+                    } else if (battleState === 'RACING') {
+                        finishBattle('PLAYER');
+                    } else if (battleState === 'FINISHED') {
+                        resetBattleBoard();
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+
+                if (currentMode === 'timer') {
+                    if (ignoreNextKeyUp) {
+                        ignoreNextKeyUp = false;
+                        return;
+                    }
+
+                    if (timerState === 'INSPECTING') {
+                        clearTimeout(holdReadyTimer);
+                        return;
+                    }
+
+                    if (timerState === 'IDLE' || timerState === 'STOPPED') {
+                        startInspection();
+                    } else if (timerState === 'HOLDING_READY') {
+                        startSolveTimer();
+                    }
+                }
+            }
+        });
+
+        /* ==========================================================================
+           VÒNG LẶP RENDER 3D & RESIZE
+           ========================================================================== */
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            if (currentMode === 'battle') {
+                controls.update();
+                renderer.render(scene, camera);
+            } else {
+                soloControls.update();
+                soloRenderer.render(soloScene, soloCamera);
+            }
+        }
+        animate3D();
+
+        function onBattleResize() {
+            if (!container.clientWidth || !container.clientHeight) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function onSoloResize() {
+            if (!soloContainer.clientWidth || !soloContainer.clientHeight) return;
+            soloCamera.aspect = soloContainer.clientWidth / soloContainer.clientHeight;
+            soloCamera.updateProjectionMatrix();
+            soloRenderer.setSize(soloContainer.clientWidth, soloContainer.clientHeight);
+        }
+
+        window.addEventListener('resize', () => {
+            onBattleResize();
+            onSoloResize();
+        });
+    </script>
+</body>
+</html>
